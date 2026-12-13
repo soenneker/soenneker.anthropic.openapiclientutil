@@ -18,12 +18,13 @@ public sealed class AnthropicOpenApiClientUtil : IAnthropicOpenApiClientUtil
 
     public AnthropicOpenApiClientUtil(IAnthropicOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<AnthropicOpenApiClient>(async token =>
+        _client = new AsyncSingleton<AnthropicOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((IAnthropicOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
             Uri baseAddress = httpClient.BaseAddress ?? throw new InvalidOperationException("The Anthropic HTTP client requires a base address.");
-            var authenticationProvider = new AnthropicAuthenticationProvider(configuration, baseAddress);
+            var authenticationProvider = new AnthropicAuthenticationProvider(config, baseAddress);
             var requestAdapter = new HttpClientRequestAdapter(authenticationProvider, httpClient: httpClient)
             {
                 BaseUrl = baseAddress.AbsoluteUri.TrimEnd('/')
