@@ -66,6 +66,34 @@ public sealed class AnthropicOpenApiClientUtilTests
     }
 
     [Test]
+    public async Task CredentialsRequireAnExactBasePathBoundary()
+    {
+        using var handler = new RecordingHandler();
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://example.invalid/api///") };
+        await using var utility = new AnthropicOpenApiClientUtil(new TestHttpClient(http), Configuration());
+        var client = await utility.Get();
+
+        foreach (string url in new[] { "https://example.invalid/api", "https://example.invalid/apix/models",
+                     "https://example.invalid/API/models", "https://example.invalid/api%2Fmodels", "http://example.invalid/api/models" })
+        {
+            try
+            {
+                await client.V1.Models.WithUrl(url).GetAsync();
+                throw new Exception("Accepted a URL outside the configured base path.");
+            }
+            catch (InvalidOperationException)
+            {
+                if (handler.Urls.Count != 0)
+                    throw new Exception("An out-of-scope request reached the transport.");
+            }
+        }
+
+        await client.V1.Models.WithUrl("https://example.invalid/api/v1/models").GetAsync();
+        if (handler.Urls.Count != 1)
+            throw new Exception("Expected a request inside the configured base path.");
+    }
+
+    [Test]
     public async Task RejectsUntrustedHostsAndMissingKeys()
     {
         IConfiguration configuration = Configuration();

@@ -15,8 +15,10 @@ internal sealed class AnthropicAuthenticationProvider(IConfiguration configurati
     {
         cancellationToken.ThrowIfCancellationRequested();
         Uri uri = request.URI;
+        ReadOnlySpan<char> prefix = baseAddress.AbsolutePath.AsSpan().TrimEnd('/');
+        string path = uri.AbsolutePath;
         if (uri.Scheme != Uri.UriSchemeHttps || !uri.Authority.Equals(baseAddress.Authority, StringComparison.OrdinalIgnoreCase) ||
-            !uri.AbsolutePath.StartsWith(baseAddress.AbsolutePath.TrimEnd('/') + "/", StringComparison.Ordinal))
+            path.Length <= prefix.Length || path[prefix.Length] != '/' || !path.AsSpan().StartsWith(prefix, StringComparison.Ordinal))
             throw new InvalidOperationException("Anthropic credentials may only be sent to the configured HTTPS API base URL.");
 
         string? apiKey = configuration["Anthropic:ApiKey"];
