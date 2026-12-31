@@ -47,6 +47,6 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Anthropic.HttpClients" Version="11.0.86" />
-        <PackageReference Include="Soenneker.Anthropic.OpenApiClient" Version="11.0.60" />
+        <PackageReference Include="Soenneker.Anthropic.OpenApiClient" Version="11.0.61" />
     </ItemGroup>
 </Project>
